@@ -5,6 +5,10 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.get('/', (req, res) => {
+  res.send("Backend running ");
+});
+
 app.get('/api/message', (req, res) => {
   res.json({ text: 'Hello from the backend! :)' });
 });
