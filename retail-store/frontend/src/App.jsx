@@ -10,7 +10,7 @@ function App() {
   useEffect(() => {
     fetch('http://localhost:5000/api/message')
       .then((res) => res.json())
-      .then((data) => setMessage(data.text))
+      .then((data) => setMessage(data.message))
       .catch(() => setMessage('Failed to connect to backend'));
   }, []);
 
