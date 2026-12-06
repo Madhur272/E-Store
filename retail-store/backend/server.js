@@ -1,13 +1,16 @@
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const app = require('./src/app');
+import 'dotenv/config';
+import app from './src/app.js';
+import connectDB from './src/config/db.js';
+import { connectCloudinary } from './src/config/cloudinary.js';
 
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
-app.use(express.json());
+const startServer = async () => {
+  await connectDB();
+  await connectCloudinary();
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+};
 
-app.listen(PORT, () => {
-  console.log(`[Server] Running on port ${PORT}`);
-});
+startServer();

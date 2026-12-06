@@ -1,23 +1,33 @@
-const express = require('express');
-const connectDB = require('./config/db');
-const { connectCloudinary } = require('./config/cloudinary');
+import express from 'express';
+import cors from 'cors';
+import authRoutes from './routes/authRoutes.js';
+import productRoutes from './routes/productRoutes.js';
+import wishlistRoutes from './routes/wishlistRoutes.js';
+import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 
-// Initialize Express application
 const app = express();
 
-// Establish database connection
-connectDB();
-connectCloudinary();
-// Middleware
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || '*',
+    credentials: true,
+  })
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-// Health check route
-app.get('/', (req, res) => {
-    res.send("Backend running ");
+
+// Health check endpoint for Render & uptime monitors
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-app.get('/api/message', (req, res) => {
-  res.json({ status: 'success', message: 'API is running and connected to MongoDB and Cloudinary!' });
-});
+// Unified API modules
+app.use('/api/auth', authRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/wishlist', wishlistRoutes);
 
-module.exports = app;
+// Error handlers
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;
