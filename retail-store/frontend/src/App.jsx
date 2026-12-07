@@ -1,25 +1,32 @@
-import { useEffect, useState } from 'react';
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import StorefrontPage from './pages/StorefrontPage';
+import ProductDetailPage from './pages/ProductDetailPage';
+import AdminLoginPage from './pages/AdminLoginPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
+import ProtectedRoute from './components/common/ProtectedRoute';
 
-function App() {
-  const [message, setMessage] = useState('Loading...');
-
-  useEffect(() => {
-    fetch('http://localhost:5000/api/message')
-      .then((res) => res.json())
-      .then((data) => setMessage(data.message))
-      .catch(() => setMessage('Failed to connect to backend'));
-  }, []);
-
+export default function App() {
   return (
-    <div>
-      <h1>My Full-Stack Website</h1>
-      <p>{message}</p>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        {/* Public Customer Routes */}
+        <Route path="/" element={<StorefrontPage />} />
+        <Route path="/products/:id" element={<ProductDetailPage />} />
+
+        {/* Seller Admin Routes */}
+        <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute>
+              <AdminDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
-
-export default App
