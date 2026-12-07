@@ -10,6 +10,7 @@ export default function AdminDashboardPage() {
   const [filter, setFilter] = useState('all'); // 'all' | 'out' | 'in'
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
   const [toast, setToast] = useState('');
 
   const showToast = (msg) => {
@@ -164,6 +165,7 @@ export default function AdminDashboardPage() {
           filteredProducts.map((product) => (
             <StockItemCard
               key={product._id}
+              onEdit={setEditingProduct}
               onStockUpdate={handleStockUpdate}
               product={product}
               waitingCount={demandMap[product._id] || 0}
@@ -174,10 +176,28 @@ export default function AdminDashboardPage() {
 
       {showAddModal && (
         <AddProductModal
+          key="add-product"
           onClose={() => setShowAddModal(false)}
           onProductCreated={(newProd) => {
             setProducts((prev) => [newProd, ...prev]);
             showToast(`Added ${newProd.name}`);
+          }}
+        />
+      )}
+      {editingProduct && (
+        <AddProductModal
+          key={editingProduct._id}
+          product={editingProduct}
+          onClose={() => setEditingProduct(null)}
+          onProductUpdated={(updatedProduct) => {
+            setProducts((prev) =>
+              prev.map((existingProduct) =>
+                existingProduct._id === updatedProduct._id
+                  ? updatedProduct
+                  : existingProduct
+              )
+            );
+            showToast(`Updated ${updatedProduct.name}`);
           }}
         />
       )}

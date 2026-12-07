@@ -5,6 +5,7 @@ export default function StockItemCard({
   product,
   waitingCount = 0,
   onStockUpdate,
+  onEdit,
   onDelete,
 }) {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -54,20 +55,36 @@ export default function StockItemCard({
             )}
           </div>
 
-          {onDelete && (
-            <button
-              type="button"
-              onClick={() => onDelete(product)}
-              aria-label={`Delete ${product.name}`}
-              className="text-xs text-gray-400 hover:text-red-600 px-1"
-            >
-              Delete
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(product)}
+                aria-label={`Edit ${product.name}`}
+                className="text-xs font-medium text-gray-500 hover:text-gray-900 px-1"
+              >
+                Edit
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(product)}
+                aria-label={`Delete ${product.name}`}
+                className="text-xs text-gray-400 hover:text-red-600 px-1"
+              >
+                Delete
+              </button>
+            )}
+          </div>
         </div>
 
         <h3 className="truncate text-sm font-semibold text-gray-900">
-          {product.name}
+          {onEdit ? (
+            <button type="button" onClick={() => onEdit(product)} className="text-left">
+              {product.name}
+            </button>
+          ) : product.name}
         </h3>
         <p className="text-xs font-medium text-gray-600">
           ₹{product.price.toLocaleString('en-IN')}

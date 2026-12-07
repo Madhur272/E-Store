@@ -5,6 +5,7 @@ import {
   createProduct,
   updateProductStock,
   updateProduct,
+  patchProduct,
   deleteProduct,
 } from '../controllers/productController.js';
 import { protectAdmin } from '../middleware/authMiddleware.js';
@@ -19,6 +20,7 @@ router.get('/:id', getProductById);
 // Protected seller/admin endpoints
 router.post('/', protectAdmin, uploadProductImages, createProduct);
 router.patch('/:id/stock', protectAdmin, updateProductStock);
+router.patch('/:id', protectAdmin, uploadProductImages, patchProduct);
 router.put('/:id', protectAdmin, uploadProductImages, updateProduct);
 router.delete('/:id', protectAdmin, deleteProduct);
 
