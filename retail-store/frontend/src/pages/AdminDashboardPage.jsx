@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../api/axiosClient';
 import AddProductModal from '../components/admin/AddProductModal';
 import StockItemCard from '../components/admin/StockItemCard'
@@ -12,6 +13,7 @@ export default function AdminDashboardPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [toast, setToast] = useState('');
+  const navigate = useNavigate();
 
   const showToast = (msg) => {
     setToast(msg);
@@ -110,12 +112,29 @@ export default function AdminDashboardPage() {
                 {products.length - outOfStockCount} in stock &bull; {outOfStockCount} out of stock
               </p>
             </div>
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-semibold text-white active:scale-95"
-            >
-              + Add Product
-            </button>
+            <div className="flex flex-col items-end gap-1.5">
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-semibold text-white active:scale-95"
+              >
+                + Add Product
+              </button>
+              <div className="flex items-center gap-2 text-[11px]">
+                <Link to="/" className="font-medium text-gray-500 hover:text-gray-900">
+                  Store home
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    localStorage.removeItem('adminToken');
+                    navigate('/admin/login', { replace: true });
+                  }}
+                  className="font-medium text-gray-500 hover:text-gray-900"
+                >
+                  Log out
+                </button>
+              </div>
+            </div>
           </div>
 
           <input

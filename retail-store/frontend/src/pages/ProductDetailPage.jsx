@@ -1,17 +1,31 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../api/axiosClient';
-import NotifyModal from '../components/storefront/NotifyModal';
 import Navbar from '../components/common/Navbar'
 import { getProductImageUrls } from '../utils/productImages';
+import CartQuantityControl from '../components/storefront/CartQuantityControl';
+import { useCustomer } from '../components/customer/CustomerContext';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const {
+    profile,
+    cart,
+    wishlistProductIds,
+    requireCustomer,
+    openSignIn,
+    signOut,
+    setCartOpen,
+    updateCart,
+    addToWishlist,
+  } = useCustomer();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [showNotify, setShowNotify] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [actionMessage, setActionMessage] = useState('');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -45,10 +59,54 @@ export default function ProductDetailPage() {
   const available = product.inStock && product.stockQuantity > 0;
   const imageUrls = getProductImageUrls(product);
   const selectedImageUrl = imageUrls[Math.min(selectedImageIndex, imageUrls.length - 1)];
+  const cartQuantity =
+    cart.find((entry) => entry.product?._id === product._id)?.quantity || 0;
+  const isWishlisted = wishlistProductIds.includes(product._id);
+
+  const handleOpenCart = () => requireCustomer(() => setCartOpen(true));
+  const handleCartQuantityChange = (cartProduct, quantity) =>
+    requireCustomer(async () => {
+      try {
+        await updateCart(cartProduct._id, quantity);
+        setActionMessage('Cart updated.');
+      } catch (requestError) {
+        setActionMessage(
+          requestError.response?.data?.message || 'Could not update your cart.'
+        );
+      }
+    });
+  const handleWishlist = () => {
+    if (isWishlisted) return;
+    requireCustomer(async () => {
+      try {
+        const message = await addToWishlist(product._id);
+        setActionMessage(message);
+      } catch (requestError) {
+        setActionMessage(
+          requestError.response?.data?.message || 'Could not add this item to your wishlist.'
+        );
+      }
+    });
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
+      <Navbar
+        cartCount={cart.reduce((total, item) => total + item.quantity, 0)}
+        customer={profile}
+        onSearchChange={setSearch}
+        onSearchSubmit={(value) =>
+          navigate({
+            pathname: '/',
+            search: value.trim() ? `?search=${encodeURIComponent(value.trim())}` : '',
+          })
+        }
+        onCartOpen={handleOpenCart}
+        onSignIn={openSignIn}
+        onSignOut={signOut}
+        search={search}
+        showSearch
+      />
 
       <main className="max-w-4xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 rounded-2xl bg-white p-5 sm:p-8 shadow-sm border border-gray-100">
@@ -108,26 +166,31 @@ export default function ProductDetailPage() {
             )}
 
             <div className="mt-auto pt-6">
+              {actionMessage && (
+                <p role="status" className="mb-3 text-center text-xs text-gray-600">
+                  {actionMessage}
+                </p>
+              )}
               {available ? (
                 <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => alert('Connect your checkout or WhatsApp order link here!')}
-                    className="w-full rounded-xl bg-gray-900 py-3.5 text-sm font-semibold text-white hover:bg-gray-800"
-                  >
-                    Order Now
-                  </button>
+                  <CartQuantityControl
+                    product={product}
+                    quantity={cartQuantity}
+                    onQuantityChange={handleCartQuantityChange}
+                  />
                   <p className="text-center text-[11px] text-gray-400">
-                    Live stock synced directly with seller inventory
+                    Cart items are saved to your customer profile
                   </p>
                 </div>
               ) : (
                 <button
                   type="button"
-                  onClick={() => setShowNotify(true)}
-                  className="w-full rounded-xl border-2 border-gray-900 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-900 hover:text-white transition"
+                  onClick={handleWishlist}
+                  disabled={isWishlisted}
+                  aria-pressed={isWishlisted}
+                  className="w-full rounded-xl border-2 border-gray-900 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-900 hover:text-white transition disabled:cursor-default disabled:bg-gray-900 disabled:text-white"
                 >
-                  Notify Me When Back in Stock
+                  {isWishlisted ? 'Added to Wishlist' : '♡ Add to Wishlist'}
                 </button>
               )}
             </div>
@@ -135,9 +198,6 @@ export default function ProductDetailPage() {
         </div>
       </main>
 
-      {showNotify && (
-        <NotifyModal product={product} onClose={() => setShowNotify(false)} />
-      )}
     </div>
   );
 }

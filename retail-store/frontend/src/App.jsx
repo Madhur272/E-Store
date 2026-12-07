@@ -1,32 +1,47 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import StorefrontPage from './pages/StorefrontPage';
 import ProductDetailPage from './pages/ProductDetailPage';
+import AboutPage from './pages/AboutPage';
+import CustomerProfilePage from './pages/CustomerProfilePage';
+import CustomerWishlistPage from './pages/CustomerWishlistPage';
+import CustomerOrdersPage from './pages/CustomerOrdersPage';
+import CustomerCheckoutPage from './pages/CustomerCheckoutPage';
 import AdminLoginPage from './pages/AdminLoginPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import ProtectedRoute from './components/common/ProtectedRoute';
+import { CustomerProvider } from './components/customer/CustomerContext';
+import CartDrawer from './components/customer/CartDrawer';
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Public Customer Routes */}
-        <Route path="/" element={<StorefrontPage />} />
-        <Route path="/products/:id" element={<ProductDetailPage />} />
+      <CustomerProvider>
+        <Routes>
+          {/* Public Customer Routes */}
+          <Route path="/" element={<StorefrontPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/products/:id" element={<ProductDetailPage />} />
+          <Route path="/profile" element={<CustomerProfilePage />} />
+          <Route path="/wishlist" element={<CustomerWishlistPage />} />
+          <Route path="/orders" element={<CustomerOrdersPage />} />
+          <Route path="/checkout" element={<CustomerCheckoutPage />} />
 
-        {/* Seller Admin Routes */}
-        <Route path="/admin/login" element={<AdminLoginPage />} />
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute>
-              <AdminDashboardPage />
-            </ProtectedRoute>
-          }
-        />
+          {/* Seller Admin Routes */}
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        <CartDrawer />
+      </CustomerProvider>
     </BrowserRouter>
   );
 }

@@ -4,10 +4,11 @@ import RestockSub from '../models/restockSub.js';
 // POST /api/wishlist/subscribe (Customer)
 export const subscribeToRestock = async (req, res, next) => {
   try {
-    const { productId, customerEmail, customerName } = req.body;
+    const { productId } = req.body;
+    const customerEmail = req.customer.email;
 
-    if (!productId || !customerEmail) {
-      return res.status(400).json({ message: 'productId and customerEmail are required' });
+    if (!productId) {
+      return res.status(400).json({ message: 'productId is required' });
     }
 
     const product = await Product.findById(productId);
@@ -35,13 +36,57 @@ export const subscribeToRestock = async (req, res, next) => {
     const subscription = await RestockSub.create({
       productId,
       customerEmail,
-      customerName: customerName || 'Customer',
+      customerName: req.customer.name || 'Customer',
     });
 
     res.status(201).json({
       message: 'Added to wishlist! We will email you once it is back in stock.',
       subscription,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCustomerWishlist = async (req, res, next) => {
+  try {
+    const subscriptions = await RestockSub.find({
+      customerEmail: req.customer.email,
+      notified: false,
+    })
+      .populate({
+        path: 'productId',
+        select: 'name sku description price stockQuantity inStock category imageUrl images',
+      })
+      .sort({ createdAt: -1 });
+
+    res.json({
+      items: subscriptions
+        .filter(({ productId }) => productId)
+        .map(({ _id, productId, createdAt }) => ({
+          subscriptionId: _id,
+          addedAt: createdAt,
+          product: productId,
+        })),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const removeCustomerWishlistItem = async (req, res, next) => {
+  try {
+    const subscription = await RestockSub.findOneAndDelete({
+      productId: req.params.productId,
+      customerEmail: req.customer.email,
+      notified: false,
+    });
+
+    if (!subscription) {
+      return res.status(404).json({ message: 'Wishlist item not found.' });
+    }
+
+    res.json({ message: 'Item removed from your wishlist.' });
   } catch (error) {
     next(error);
   }

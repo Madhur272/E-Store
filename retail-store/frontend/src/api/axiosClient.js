@@ -5,7 +5,12 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('adminToken');
+  const url = config.url || '';
+  const customerRequest =
+    url.startsWith('/api/customers/') ||
+    url.startsWith('/api/wishlist/subscribe') ||
+    url.startsWith('/api/wishlist/mine');
+  const token = localStorage.getItem(customerRequest ? 'customerToken' : 'adminToken');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

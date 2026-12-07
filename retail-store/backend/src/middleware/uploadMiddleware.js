@@ -30,7 +30,18 @@ const upload = multer({
   },
 });
 
+const avatarUpload = multer({
+  storage,
+  fileFilter,
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+    files: 1,
+  },
+});
+
 export const uploadProductImages = upload.fields([
   { name: 'images', maxCount: 5 },
   { name: 'image', maxCount: 1 },
 ]);
+
+export const uploadCustomerAvatar = avatarUpload.single('avatar');

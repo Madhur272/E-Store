@@ -2,6 +2,39 @@ import { Resend } from 'resend';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+export const sendCustomerOtp = async (customerEmail, otp, purpose = 'sign-in') => {
+  const sender = process.env.OTP_SENDER_EMAIL;
+  if (!sender) {
+    const error = new Error('OTP_SENDER_EMAIL is not configured');
+    error.statusCode = 503;
+    throw error;
+  }
+
+  const isPasswordReset = purpose === 'password-reset';
+  const { error: sendError } = await resend.emails.send({
+    from: `Store Verification <${sender}>`,
+    to: [customerEmail],
+    subject: isPasswordReset
+      ? 'Your Store password reset code'
+      : 'Your Store verification code',
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; color: #1f2937;">
+        <h2>${isPasswordReset ? 'Reset your password' : 'Verify your email'}</h2>
+        <p>Use this one-time code to ${isPasswordReset ? 'reset your store password' : 'sign in to the store'}:</p>
+        <p style="font-size: 30px; font-weight: bold; letter-spacing: 8px;">${otp}</p>
+        <p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p>
+      </div>
+    `,
+  });
+
+  if (sendError) {
+    console.error('Resend customer verification error:', sendError);
+    const error = new Error('Unable to send the verification email');
+    error.statusCode = 502;
+    throw error;
+  }
+};
+
 /**
  * Sends personalized back-in-stock emails in a batch via Resend.
  * @param {Object} product - Mongoose Product document
