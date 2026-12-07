@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import api from '../../api/axiosClient';
 
 export default function AddProductModal({ onClose, onProductCreated }) {
@@ -10,22 +10,50 @@ export default function AddProductModal({ onClose, onProductCreated }) {
     category: 'General',
     description: '',
   });
-  const [imageFile, setImageFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const [images, setImages] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const previewUrls = useRef(new Set());
 
-  const handleImageChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImageFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
+  useEffect(() => () => {
+    previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
+
+  const handleImagesChange = (event) => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (files.length === 0) return;
+
+    if (images.length + files.length > 5) {
+      setError('You can add up to 5 product photos.');
+      return;
+    }
+
+    const newImages = files.map((file) => {
+      const previewUrl = URL.createObjectURL(file);
+      previewUrls.current.add(previewUrl);
+      return { file, previewUrl };
+    });
+
+    setImages((currentImages) => [...currentImages, ...newImages]);
+    setError('');
+  };
+
+  const removeImage = (indexToRemove) => {
+    const removedImage = images[indexToRemove];
+    if (!removedImage) return;
+
+    URL.revokeObjectURL(removedImage.previewUrl);
+    previewUrls.current.delete(removedImage.previewUrl);
+    setImages((currentImages) =>
+      currentImages.filter((_, index) => index !== indexToRemove)
+    );
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!imageFile) {
-      setError('Please capture or choose a product photo.');
+    if (images.length === 0) {
+      setError('Please capture or choose at least one product photo.');
       return;
     }
 
@@ -35,7 +63,7 @@ export default function AddProductModal({ onClose, onProductCreated }) {
     try {
       const formData = new FormData();
       Object.entries(form).forEach(([key, val]) => formData.append(key, val));
-      formData.append('image', imageFile);
+      images.forEach(({ file }) => formData.append('images', file));
 
       const { data } = await api.post('/api/products', formData);
       onProductCreated(data);
@@ -62,47 +90,54 @@ export default function AddProductModal({ onClose, onProductCreated }) {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          {/* Direct Phone Camera / Gallery Capture */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Product Photo *</label>
-            {previewUrl ? (
-              <div className="relative mb-2">
-                <img
-                  src={previewUrl}
-                  alt="Preview"
-                  className="h-44 w-full rounded-xl object-cover border"
-                />
-                <label className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-black/75 px-3 py-1.5 text-xs font-medium text-white">
-                  Retake
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={handleImageChange}
-                    className="hidden"
-                  />
-                </label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Product Photos * ({images.length}/5)
+            </label>
+
+            {images.length > 0 && (
+              <div className="mb-2 grid grid-cols-3 gap-2">
+                {images.map(({ previewUrl }, index) => (
+                  <div key={previewUrl} className="relative">
+                    <img
+                      src={previewUrl}
+                      alt={`Product photo ${index + 1}`}
+                      className="h-28 w-full rounded-xl border object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeImage(index)}
+                      aria-label={`Remove product photo ${index + 1}`}
+                      className="absolute right-1 top-1 rounded-full bg-black/75 px-2 py-1 text-xs font-semibold text-white"
+                    >
+                      &times;
+                    </button>
+                  </div>
+                ))}
               </div>
-            ) : (
+            )}
+
+            {images.length < 5 && (
               <div className="grid grid-cols-2 gap-2">
                 <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 p-4 text-center cursor-pointer active:bg-gray-50">
                   <span className="text-sm font-semibold text-gray-900">Open Camera</span>
-                  <span className="text-xs text-gray-500">Snap photo</span>
+                  <span className="text-xs text-gray-500">Take a photo</span>
                   <input
                     type="file"
                     accept="image/*"
                     capture="environment"
-                    onChange={handleImageChange}
+                    onChange={handleImagesChange}
                     className="hidden"
                   />
                 </label>
                 <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 p-4 text-center cursor-pointer active:bg-gray-50">
                   <span className="text-sm font-semibold text-gray-900">Gallery</span>
-                  <span className="text-xs text-gray-500">Choose file</span>
+                  <span className="text-xs text-gray-500">Choose photo(s)</span>
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={handleImageChange}
+                    multiple
+                    onChange={handleImagesChange}
                     className="hidden"
                   />
                 </label>

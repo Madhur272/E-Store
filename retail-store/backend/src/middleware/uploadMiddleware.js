@@ -21,10 +21,16 @@ const fileFilter = (req, file, cb) => {
   }
 };
 
-export const uploadSingleImage = multer({
+const upload = multer({
   storage,
   fileFilter,
   limits: {
     fileSize: 10 * 1024 * 1024, // 10 MB max for raw phone camera photos
+    files: 5,
   },
-}).single('image');
+});
+
+export const uploadProductImages = upload.fields([
+  { name: 'images', maxCount: 5 },
+  { name: 'image', maxCount: 1 },
+]);

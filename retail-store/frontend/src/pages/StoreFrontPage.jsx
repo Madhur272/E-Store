@@ -1,5 +1,4 @@
 import { useEffect, useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import api from '../api/axiosClient';
 import NotifyModal from '../components/storefront/NotifyModal';
 import Navbar from '../components/common/Navbar'

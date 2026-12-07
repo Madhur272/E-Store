@@ -1,7 +1,12 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getProductImageUrls } from '../../utils/productImages';
 
 export default function ProductCard({ product, onNotifyClick }) {
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const available = product.inStock && product.stockQuantity > 0;
+  const imageUrls = getProductImageUrls(product);
+  const selectedImageUrl = imageUrls[Math.min(selectedImageIndex, imageUrls.length - 1)];
 
   return (
     <div className="flex flex-col rounded-2xl bg-white border border-gray-100 shadow-sm overflow-hidden transition hover:shadow-md">
@@ -9,12 +14,14 @@ export default function ProductCard({ product, onNotifyClick }) {
         to={`/products/${product._id}`}
         className="relative block aspect-square bg-gray-100"
       >
-        <img
-          src={product.imageUrl}
-          alt={product.name}
-          loading="lazy"
-          className={`h-full w-full object-cover ${!available ? 'opacity-75' : ''}`}
-        />
+        {selectedImageUrl && (
+          <img
+            src={selectedImageUrl}
+            alt={product.name}
+            loading="lazy"
+            className={`h-full w-full object-cover ${!available ? 'opacity-75' : ''}`}
+          />
+        )}
         <span
           className={`absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
             available
@@ -25,6 +32,25 @@ export default function ProductCard({ product, onNotifyClick }) {
           {available ? `${product.stockQuantity} in stock` : 'Out of stock'}
         </span>
       </Link>
+
+      {imageUrls.length > 1 && (
+        <div className="flex gap-1.5 overflow-x-auto px-3 pt-2">
+          {imageUrls.map((imageUrl, index) => (
+            <button
+              key={imageUrl}
+              type="button"
+              onClick={() => setSelectedImageIndex(index)}
+              aria-label={`Show product image ${index + 1}`}
+              aria-pressed={selectedImageIndex === index}
+              className={`h-10 w-10 flex-shrink-0 overflow-hidden rounded-md border-2 ${
+                selectedImageIndex === index ? 'border-gray-900' : 'border-transparent'
+              }`}
+            >
+              <img src={imageUrl} alt="" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="flex flex-1 flex-col p-4">
         <span className="text-[11px] font-medium text-gray-400 uppercase tracking-wider">

@@ -15,6 +15,11 @@ export const errorHandler = (err, req, res, next) => {
     statusCode = 400;
     if (err.code === 'LIMIT_FILE_SIZE') {
       message = 'Image size exceeds the 10 MB limit.';
+    } else if (
+      err.code === 'LIMIT_FILE_COUNT' ||
+      err.code === 'LIMIT_UNEXPECTED_FILE'
+    ) {
+      message = 'A product can have at most 5 images.';
     }
   }
 

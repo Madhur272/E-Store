@@ -1,10 +1,22 @@
 import Product from '../models/product.js';
 import RestockSub from '../models/restockSub.js';
 import {
-  uploadImageToCloudinary,
+  uploadImagesToCloudinary,
   deleteImageFromCloudinary,
 } from '../services/imageServices.js';
 import { notifyRestockSubscribers } from '../services/stockAlertServices.js';
+
+const getUploadedImages = (req) => [
+  ...(req.files?.images || []),
+  ...(req.files?.image || []),
+];
+
+const getProductImagePublicIds = (product) => [
+  ...new Set([
+    ...(product.images || []).map((image) => image.cloudinaryPublicId),
+    product.cloudinaryPublicId,
+  ].filter(Boolean)),
+];
 
 // GET /api/products (Public catalog + optional filters for admin/storefront)
 export const getProducts = async (req, res, next) => {
@@ -47,15 +59,19 @@ export const getProductById = async (req, res, next) => {
   }
 };
 
-// POST /api/products (Admin - Phone camera upload + product registration)
+// POST /api/products (Admin - Product image upload + registration)
 export const createProduct = async (req, res, next) => {
+  let uploadedImages = [];
+
   try {
-    if (!req.file) {
-      return res.status(400).json({ message: 'Product image is required' });
+    const files = getUploadedImages(req);
+    if (files.length === 0) {
+      return res.status(400).json({ message: 'At least one product image is required' });
     }
 
     const { name, sku, description, price, stockQuantity, category } = req.body;
-    const { imageUrl, publicId } = await uploadImageToCloudinary(req.file.buffer);
+    uploadedImages = await uploadImagesToCloudinary(files);
+    const primaryImage = uploadedImages[0];
 
     const product = await Product.create({
       name,
@@ -64,12 +80,20 @@ export const createProduct = async (req, res, next) => {
       price: Number(price),
       stockQuantity: Number(stockQuantity ?? 0),
       category: category || 'General',
-      imageUrl,
-      cloudinaryPublicId: publicId,
+      imageUrl: primaryImage.imageUrl,
+      cloudinaryPublicId: primaryImage.publicId,
+      images: uploadedImages.map(({ imageUrl, publicId }) => ({
+        imageUrl,
+        cloudinaryPublicId: publicId,
+      })),
     });
 
+    uploadedImages = [];
     res.status(201).json(product);
   } catch (error) {
+    await Promise.all(
+      uploadedImages.map(({ publicId }) => deleteImageFromCloudinary(publicId))
+    );
     next(error);
   }
 };
@@ -108,6 +132,8 @@ export const updateProductStock = async (req, res, next) => {
 
 // PUT /api/products/:id (Admin - Full product edit, optional image replacement)
 export const updateProduct = async (req, res, next) => {
+  let uploadedImages = [];
+
   try {
     const product = await Product.findById(req.params.id);
     if (!product) {
@@ -116,12 +142,19 @@ export const updateProduct = async (req, res, next) => {
 
     const wasOutOfStock = product.stockQuantity === 0;
     const { name, sku, description, price, stockQuantity, category } = req.body;
+    const files = getUploadedImages(req);
+    let previousImagePublicIds = [];
 
-    if (req.file) {
-      await deleteImageFromCloudinary(product.cloudinaryPublicId);
-      const { imageUrl, publicId } = await uploadImageToCloudinary(req.file.buffer);
-      product.imageUrl = imageUrl;
-      product.cloudinaryPublicId = publicId;
+    if (files.length > 0) {
+      uploadedImages = await uploadImagesToCloudinary(files);
+      previousImagePublicIds = getProductImagePublicIds(product);
+      const primaryImage = uploadedImages[0];
+      product.imageUrl = primaryImage.imageUrl;
+      product.cloudinaryPublicId = primaryImage.publicId;
+      product.images = uploadedImages.map(({ imageUrl, publicId }) => ({
+        imageUrl,
+        cloudinaryPublicId: publicId,
+      }));
     }
 
     if (name !== undefined) product.name = name;
@@ -132,6 +165,11 @@ export const updateProduct = async (req, res, next) => {
     if (stockQuantity !== undefined) product.stockQuantity = Number(stockQuantity);
 
     await product.save();
+    uploadedImages = [];
+
+    await Promise.all(
+      previousImagePublicIds.map((publicId) => deleteImageFromCloudinary(publicId))
+    );
 
     if (wasOutOfStock && product.stockQuantity > 0) {
       notifyRestockSubscribers(product).catch((err) =>
@@ -141,6 +179,9 @@ export const updateProduct = async (req, res, next) => {
 
     res.json(product);
   } catch (error) {
+    await Promise.all(
+      uploadedImages.map(({ publicId }) => deleteImageFromCloudinary(publicId))
+    );
     next(error);
   }
 };
@@ -153,7 +194,11 @@ export const deleteProduct = async (req, res, next) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    await deleteImageFromCloudinary(product.cloudinaryPublicId);
+    await Promise.all(
+      getProductImagePublicIds(product).map((publicId) =>
+        deleteImageFromCloudinary(publicId)
+      )
+    );
     await RestockSub.deleteMany({ productId: product._id });
     await product.deleteOne();
 

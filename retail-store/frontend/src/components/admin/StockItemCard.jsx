@@ -1,16 +1,45 @@
+import { useState } from 'react';
+import { getProductImageUrls } from '../../utils/productImages';
+
 export default function StockItemCard({
   product,
   waitingCount = 0,
   onStockUpdate,
   onDelete,
 }) {
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const imageUrls = getProductImageUrls(product);
+  const selectedImageUrl = imageUrls[Math.min(selectedImageIndex, imageUrls.length - 1)];
+
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm border border-gray-100">
-      <img
-        src={product.imageUrl}
-        alt={product.name}
-        className="h-20 w-20 rounded-xl object-cover flex-shrink-0 bg-gray-100"
-      />
+      <div className="w-20 flex-shrink-0">
+        {selectedImageUrl && (
+          <img
+            src={selectedImageUrl}
+            alt={product.name}
+            className="h-20 w-20 rounded-xl object-cover bg-gray-100"
+          />
+        )}
+        {imageUrls.length > 1 && (
+          <div className="mt-1 flex gap-1 overflow-x-auto">
+            {imageUrls.map((imageUrl, index) => (
+              <button
+                key={imageUrl}
+                type="button"
+                onClick={() => setSelectedImageIndex(index)}
+                aria-label={`Show product image ${index + 1}`}
+                aria-pressed={selectedImageIndex === index}
+                className={`h-5 w-5 flex-shrink-0 overflow-hidden rounded border ${
+                  selectedImageIndex === index ? 'border-gray-900' : 'border-transparent'
+                }`}
+              >
+                <img src={imageUrl} alt="" className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-1.5">

@@ -1,5 +1,13 @@
 import mongoose from 'mongoose';
 
+const productImageSchema = new mongoose.Schema(
+  {
+    imageUrl: { type: String, required: true },
+    cloudinaryPublicId: { type: String, required: true },
+  },
+  { _id: false }
+);
+
 const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -11,6 +19,14 @@ const productSchema = new mongoose.Schema(
     category: { type: String, default: 'General', index: true },
     imageUrl: { type: String, required: true },
     cloudinaryPublicId: { type: String, required: true },
+    images: {
+      type: [productImageSchema],
+      default: [],
+      validate: {
+        validator: (images) => images.length <= 5,
+        message: 'A product can have at most 5 images',
+      },
+    },
   },
   { timestamps: true }
 );

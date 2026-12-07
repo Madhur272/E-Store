@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import api from '../api/axiosClient';
 import NotifyModal from '../components/storefront/NotifyModal';
 import Navbar from '../components/common/Navbar'
+import { getProductImageUrls } from '../utils/productImages';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -10,6 +11,7 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showNotify, setShowNotify] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -41,6 +43,8 @@ export default function ProductDetailPage() {
   }
 
   const available = product.inStock && product.stockQuantity > 0;
+  const imageUrls = getProductImageUrls(product);
+  const selectedImageUrl = imageUrls[Math.min(selectedImageIndex, imageUrls.length - 1)];
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -48,12 +52,34 @@ export default function ProductDetailPage() {
 
       <main className="max-w-4xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 rounded-2xl bg-white p-5 sm:p-8 shadow-sm border border-gray-100">
-          <div className="aspect-square rounded-xl overflow-hidden bg-gray-100">
-            <img
-              src={product.imageUrl}
-              alt={product.name}
-              className="h-full w-full object-cover"
-            />
+          <div>
+            <div className="aspect-square rounded-xl overflow-hidden bg-gray-100">
+              {selectedImageUrl && (
+                <img
+                  src={selectedImageUrl}
+                  alt={product.name}
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </div>
+            {imageUrls.length > 1 && (
+              <div className="mt-3 flex gap-2 overflow-x-auto">
+                {imageUrls.map((imageUrl, index) => (
+                  <button
+                    key={imageUrl}
+                    type="button"
+                    onClick={() => setSelectedImageIndex(index)}
+                    aria-label={`Show product image ${index + 1}`}
+                    aria-pressed={selectedImageIndex === index}
+                    className={`h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border-2 ${
+                      selectedImageIndex === index ? 'border-gray-900' : 'border-transparent'
+                    }`}
+                  >
+                    <img src={imageUrl} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col">

@@ -31,6 +31,22 @@ export const uploadImageToCloudinary = (fileBuffer, folder = 'shop_products') =>
   });
 };
 
+export const uploadImagesToCloudinary = async (files, folder = 'shop_products') => {
+  const uploadedImages = [];
+
+  try {
+    for (const file of files) {
+      uploadedImages.push(await uploadImageToCloudinary(file.buffer, folder));
+    }
+    return uploadedImages;
+  } catch (error) {
+    await Promise.all(
+      uploadedImages.map(({ publicId }) => deleteImageFromCloudinary(publicId))
+    );
+    throw error;
+  }
+};
+
 /**
  * Deletes an image from Cloudinary by its public_id.
  * @param {string} publicId
