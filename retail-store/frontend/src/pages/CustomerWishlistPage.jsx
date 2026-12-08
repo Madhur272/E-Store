@@ -100,7 +100,7 @@ export default function CustomerWishlistPage() {
               {items.map(({ subscriptionId, product }) => (
                 <article
                   key={subscriptionId}
-                  className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+                  className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-gray-300 hover:shadow-lg"
                 >
                   <Link
                     to={`/products/${product._id}`}

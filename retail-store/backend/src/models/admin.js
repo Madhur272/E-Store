@@ -5,6 +5,8 @@ const adminSchema = new mongoose.Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true, minlength: 8 },
+    avatarUrl: { type: String, default: '' },
+    avatarPublicId: { type: String, default: '' },
   },
   { timestamps: true }
 );

@@ -45,3 +45,4 @@ export const uploadProductImages = upload.fields([
 ]);
 
 export const uploadCustomerAvatar = avatarUpload.single('avatar');
+export const uploadAdminAvatar = avatarUpload.single('avatar');

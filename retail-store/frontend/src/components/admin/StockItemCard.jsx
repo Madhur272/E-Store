@@ -13,7 +13,7 @@ export default function StockItemCard({
   const selectedImageUrl = imageUrls[Math.min(selectedImageIndex, imageUrls.length - 1)];
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm border border-gray-100">
+    <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md">
       <div className="w-20 flex-shrink-0">
         {selectedImageUrl && (
           <img

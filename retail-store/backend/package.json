@@ -19,6 +19,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.2",
     "multer": "^2.5.0",
-    "resend": "^6.42.0"
+    "resend": "^6.42.0",
+    "telegraf": "^4.16.3"
   }
 }

@@ -82,11 +82,11 @@ export const removeCustomerWishlistItem = async (req, res, next) => {
       notified: false,
     });
 
-    if (!subscription) {
-      return res.status(404).json({ message: 'Wishlist item not found.' });
-    }
-
-    res.json({ message: 'Item removed from your wishlist.' });
+    res.json({
+      message: subscription
+        ? 'Item removed from your wishlist.'
+        : 'Item is no longer on your wishlist.',
+    });
   } catch (error) {
     next(error);
   }

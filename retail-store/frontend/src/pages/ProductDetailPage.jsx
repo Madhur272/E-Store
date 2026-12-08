@@ -19,6 +19,7 @@ export default function ProductDetailPage() {
     setCartOpen,
     updateCart,
     addToWishlist,
+    removeFromWishlist,
   } = useCustomer();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -76,14 +77,18 @@ export default function ProductDetailPage() {
       }
     });
   const handleWishlist = () => {
-    if (isWishlisted) return;
     requireCustomer(async () => {
       try {
-        const message = await addToWishlist(product._id);
-        setActionMessage(message);
+        if (isWishlisted) {
+          await removeFromWishlist(product._id);
+          setActionMessage('Removed from your wishlist.');
+        } else {
+          const message = await addToWishlist(product._id);
+          setActionMessage(message);
+        }
       } catch (requestError) {
         setActionMessage(
-          requestError.response?.data?.message || 'Could not add this item to your wishlist.'
+          requestError.response?.data?.message || 'Could not update your wishlist.'
         );
       }
     });
@@ -171,7 +176,7 @@ export default function ProductDetailPage() {
                   {actionMessage}
                 </p>
               )}
-              {available ? (
+              {available && (
                 <div className="space-y-2">
                   <CartQuantityControl
                     product={product}
@@ -182,15 +187,19 @@ export default function ProductDetailPage() {
                     Cart items are saved to your customer profile
                   </p>
                 </div>
-              ) : (
+              )}
+              {(!available || isWishlisted) && (
                 <button
                   type="button"
                   onClick={handleWishlist}
-                  disabled={isWishlisted}
                   aria-pressed={isWishlisted}
-                  className="w-full rounded-xl border-2 border-gray-900 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-900 hover:text-white transition disabled:cursor-default disabled:bg-gray-900 disabled:text-white"
+                  className={`${available ? 'mt-3 ' : ''}w-full rounded-xl border-2 border-rose-600 py-3 text-sm font-semibold transition ${
+                    isWishlisted
+                      ? 'bg-rose-600 text-white hover:bg-rose-700'
+                      : 'text-rose-700 hover:bg-rose-600 hover:text-white'
+                  }`}
                 >
-                  {isWishlisted ? 'Added to Wishlist' : '♡ Add to Wishlist'}
+                  {isWishlisted ? '♥ Remove from Wishlist' : '♡ Add to Wishlist'}
                 </button>
               )}
             </div>

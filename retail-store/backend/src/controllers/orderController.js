@@ -1,6 +1,52 @@
 import Customer from '../models/customer.js';
 import Order from '../models/order.js';
 import Product from '../models/product.js';
+import { sendOrderTelegramNotification } from '../services/telegramServices.js';
+
+export const getAllOrders = async (req, res, next) => {
+  try {
+    const orders = await Order.find()
+      .sort({ createdAt: -1 })
+      .populate({ path: 'customer', select: 'name email mobile' })
+      .lean();
+    res.json({ orders });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendOrderTelegramNotification = async (req, res, next) => {
+  try {
+    const order = await Order.findById(req.params.orderId).populate('customer', 'email');
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found.' });
+    }
+
+    if (!order.customerEmail) {
+      order.customerEmail = order.customer?.email || 'Unavailable';
+    }
+
+    let notificationError;
+    try {
+      await sendOrderTelegramNotification(order);
+    } catch (error) {
+      notificationError = error;
+    }
+
+    order.telegramNotificationStatus = notificationError ? 'failed' : 'sent';
+    order.telegramNotifiedAt = notificationError ? null : new Date();
+    await order.save();
+
+    if (notificationError) {
+      return res.status(502).json({
+        message: 'The order is saved, but its Telegram notification could not be sent.',
+      });
+    }
+    return res.json({ order });
+  } catch (error) {
+    next(error);
+  }
+};
 
 const normalizeDeliveryAddress = (address = {}) => ({
   name: String(address.name || '').trim(),
@@ -128,6 +174,7 @@ export const createCustomerOrder = async (req, res, next) => {
     );
     createdOrder = await Order.create({
       customer: customer._id,
+      customerEmail: customer.email,
       items,
       deliveryAddress,
       subtotal,
@@ -138,7 +185,31 @@ export const createCustomerOrder = async (req, res, next) => {
 
     customer.cart = [];
     await customer.save();
-    res.status(201).json({ order: createdOrder });
+
+    let sellerNotificationSent = false;
+    try {
+      await sendOrderTelegramNotification(createdOrder);
+      sellerNotificationSent = true;
+      createdOrder.telegramNotificationStatus = 'sent';
+      createdOrder.telegramNotifiedAt = new Date();
+    } catch (notificationError) {
+      createdOrder.telegramNotificationStatus = 'failed';
+      console.error(
+        `Telegram notification failed for order ${createdOrder._id}:`,
+        notificationError.message
+      );
+    }
+
+    try {
+      await createdOrder.save();
+    } catch (notificationStatusError) {
+      console.error(
+        `Could not save Telegram notification status for order ${createdOrder._id}:`,
+        notificationStatusError
+      );
+    }
+
+    res.status(201).json({ order: createdOrder, sellerNotificationSent });
   } catch (error) {
     try {
       if (createdOrder) {

@@ -38,6 +38,7 @@ const orderSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    customerEmail: { type: String, required: true, trim: true },
     items: { type: [orderItemSchema], required: true },
     deliveryAddress: { type: deliveryAddressSchema, required: true },
     subtotal: { type: Number, required: true, min: 0 },
@@ -48,6 +49,12 @@ const orderSchema = new mongoose.Schema(
       enum: ['placed', 'processing', 'shipped', 'delivered', 'cancelled'],
       default: 'placed',
     },
+    telegramNotificationStatus: {
+      type: String,
+      enum: ['pending', 'sent', 'failed'],
+      default: 'pending',
+    },
+    telegramNotifiedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

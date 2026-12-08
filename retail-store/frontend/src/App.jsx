@@ -8,6 +8,9 @@ import CustomerOrdersPage from './pages/CustomerOrdersPage';
 import CustomerCheckoutPage from './pages/CustomerCheckoutPage';
 import AdminLoginPage from './pages/AdminLoginPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import AdminOrdersPage from './pages/AdminOrdersPage';
+import AdminWishlistPage from './pages/AdminWishlistPage';
+import AdminProfilePage from './pages/AdminProfilePage';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import { CustomerProvider } from './components/customer/CustomerContext';
 import CartDrawer from './components/customer/CartDrawer';
@@ -33,6 +36,30 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/orders"
+            element={
+              <ProtectedRoute>
+                <AdminOrdersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/wishlist"
+            element={
+              <ProtectedRoute>
+                <AdminWishlistPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/profile"
+            element={
+              <ProtectedRoute>
+                <AdminProfilePage />
               </ProtectedRoute>
             }
           />

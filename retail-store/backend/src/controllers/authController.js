@@ -1,5 +1,9 @@
 import jwt from 'jsonwebtoken';
 import Admin from '../models/admin.js';
+import {
+  deleteImageFromCloudinary,
+  uploadImageToCloudinary,
+} from '../services/imageServices.js';
 
 const generateToken = (id) =>
   jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
@@ -42,6 +46,56 @@ export const setupInitialAdmin = async (req, res, next) => {
       _id: admin._id,
       email: admin.email,
       token: generateToken(admin._id),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getAdminProfile = (req, res) => {
+  res.json({
+    admin: {
+      email: req.admin.email,
+      avatarUrl: req.admin.avatarUrl,
+    },
+  });
+};
+
+export const updateAdminProfilePicture = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: 'A profile picture is required.' });
+    }
+
+    const admin = await Admin.findById(req.admin._id);
+    if (!admin) {
+      return res.status(404).json({ message: 'Admin account not found.' });
+    }
+
+    const oldAvatarPublicId = admin.avatarPublicId;
+    const uploadedAvatar = await uploadImageToCloudinary(
+      req.file.buffer,
+      'shop_admin_profiles'
+    );
+    admin.avatarUrl = uploadedAvatar.imageUrl;
+    admin.avatarPublicId = uploadedAvatar.publicId;
+
+    try {
+      await admin.save();
+    } catch (error) {
+      await deleteImageFromCloudinary(uploadedAvatar.publicId);
+      throw error;
+    }
+
+    if (oldAvatarPublicId) {
+      await deleteImageFromCloudinary(oldAvatarPublicId);
+    }
+
+    res.json({
+      admin: {
+        email: admin.email,
+        avatarUrl: admin.avatarUrl,
+      },
     });
   } catch (error) {
     next(error);

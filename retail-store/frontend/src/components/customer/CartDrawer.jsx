@@ -14,6 +14,9 @@ export default function CartDrawer() {
     (total, item) => total + item.product.price * item.quantity,
     0
   );
+  const deliveryOfferTarget = 999;
+  const deliveryProgress = Math.min((subtotal / deliveryOfferTarget) * 100, 100);
+  const amountToOffer = Math.max(deliveryOfferTarget - subtotal, 0);
 
   const changeQuantity = async (item, quantity) => {
     setError('');
@@ -31,7 +34,7 @@ export default function CartDrawer() {
         aria-modal="true"
         aria-labelledby="cart-title"
         onClick={(event) => event.stopPropagation()}
-        className="ml-auto flex h-full w-full max-w-md flex-col bg-white shadow-xl"
+        className="ml-auto flex h-full w-full flex-col bg-white shadow-xl sm:w-1/2"
       >
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
           <h2 id="cart-title" className="text-lg font-bold text-gray-900">Your cart</h2>
@@ -59,7 +62,7 @@ export default function CartDrawer() {
           <>
             <div className="flex-1 space-y-4 overflow-y-auto p-5">
               {items.map(({ product, quantity }) => (
-                <div key={product._id} className="flex gap-3 border-b border-gray-100 pb-4">
+                <div key={product._id} className="flex gap-3 rounded-xl border-b border-gray-100 pb-4 transition-colors hover:bg-gray-50">
                   <Link
                     to={`/products/${product._id}`}
                     onClick={() => setCartOpen(false)}
@@ -119,6 +122,34 @@ export default function CartDrawer() {
               ))}
             </div>
             <div className="border-t border-gray-200 p-5">
+              <div className="mb-5">
+                <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+                  <span className="font-semibold text-gray-800">
+                    {amountToOffer === 0
+                      ? '₹999 free-delivery offer reached'
+                      : `₹${amountToOffer.toLocaleString('en-IN')} to reach the ₹999 offer`}
+                  </span>
+                  <span className="whitespace-nowrap text-gray-500">
+                    ₹{Math.min(subtotal, deliveryOfferTarget).toLocaleString('en-IN')} / ₹999
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label="Progress toward the ₹999 free-delivery offer"
+                  aria-valuemin={0}
+                  aria-valuemax={deliveryOfferTarget}
+                  aria-valuenow={Math.min(Math.floor(subtotal), deliveryOfferTarget)}
+                  className="h-2 overflow-hidden rounded-full bg-gray-100"
+                >
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                    style={{ width: `${deliveryProgress}%` }}
+                  />
+                </div>
+                <p className="mt-1.5 text-[11px] text-gray-500">
+                  Delivery is currently free on all orders.
+                </p>
+              </div>
               <div className="flex justify-between text-sm font-bold text-gray-900">
                 <span>Subtotal</span>
                 <span>₹{subtotal.toLocaleString('en-IN')}</span>

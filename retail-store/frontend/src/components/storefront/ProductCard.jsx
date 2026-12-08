@@ -34,7 +34,7 @@ export default function ProductCard({
   };
 
   return (
-    <div className="flex h-[370px] flex-col overflow-hidden rounded-2xl border border-white/70 bg-white/80 shadow-sm backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-white hover:bg-white/70 hover:shadow-[0_8px_32px_rgba(31,38,135,0.18)] hover:backdrop-blur-xl">
+    <div className="group flex h-[370px] flex-col overflow-hidden rounded-2xl border border-white/70 bg-white/80 shadow-sm backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-white hover:bg-white/70 hover:shadow-[0_8px_32px_rgba(31,38,135,0.18)] hover:backdrop-blur-xl">
       <div
         className="relative h-44 flex-shrink-0 touch-pan-y bg-gray-100"
         onTouchStart={(event) => {
@@ -51,7 +51,7 @@ export default function ProductCard({
               src={selectedImageUrl}
               alt={product.name}
               loading="lazy"
-              className={`h-full w-full object-cover ${!available ? 'opacity-75' : ''}`}
+              className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${!available ? 'opacity-75' : ''}`}
             />
           )}
           <span
@@ -88,18 +88,20 @@ export default function ProductCard({
             </span>
           </>
         )}
-        {!available && (
+        {(!available || isWishlisted) && (
           <button
             type="button"
             onClick={() => onWishlistClick(product)}
-            disabled={isWishlisted}
             aria-label={
               isWishlisted
-                ? `${product.name} is on your wishlist`
+                ? `Remove ${product.name} from your wishlist`
                 : `Add ${product.name} to your wishlist`
             }
             aria-pressed={isWishlisted}
-            className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-rose-600 shadow-md backdrop-blur transition hover:scale-105 disabled:cursor-default"
+            title={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+            className={`absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full shadow-md backdrop-blur transition hover:scale-110 ${
+              isWishlisted ? 'bg-rose-600 text-white' : 'bg-white/90 text-rose-600'
+            }`}
           >
             <svg
               aria-hidden="true"

@@ -40,6 +40,7 @@ export default function StorefrontPage() {
     setCartOpen,
     updateCart,
     addToWishlist,
+    removeFromWishlist,
   } = useCustomer();
 
   useEffect(() => {
@@ -83,14 +84,19 @@ export default function StorefrontPage() {
       }
     });
   const handleWishlist = (product) => {
-    if (wishlistedProducts.has(product._id)) return;
+    const isWishlisted = wishlistedProducts.has(product._id);
     requireCustomer(async () => {
       try {
-        const message = await addToWishlist(product._id);
-        setActionMessage(message);
+        if (isWishlisted) {
+          await removeFromWishlist(product._id);
+          setActionMessage('Removed from your wishlist.');
+        } else {
+          const message = await addToWishlist(product._id);
+          setActionMessage(message);
+        }
       } catch (requestError) {
         setActionMessage(
-          requestError.response?.data?.message || 'Could not add this item to your wishlist.'
+          requestError.response?.data?.message || 'Could not update your wishlist.'
         );
       }
     });
@@ -138,7 +144,7 @@ export default function StorefrontPage() {
       </header>
 
       {/* Catalog Grid */}
-      <main className="max-w-6xl mx-auto px-4 py-6">
+      <main className="min-h-[100svh] max-w-6xl mx-auto px-4 py-6 sm:min-h-0">
         {loading ? (
           <div className="py-20 text-center text-sm text-gray-500">Loading catalog...</div>
         ) : filteredProducts.length === 0 ? (
